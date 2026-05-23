@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動物王國詞彙大冒險</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&display=swap');
+        body { font-family: 'Fredoka', sans-serif; background-color: #f0f9ff; }
+        .card { transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .game-screen { display: none; }
+        .active-screen { display: block; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <script>
+        const animals = [
+            { name: "Whale", category: "Ocean", emoji: "🐋" },
+            { name: "Shark", category: "Ocean", emoji: "🦈" },
+            { name: "Octopus", category: "Ocean", emoji: "🐙" },
+            { name: "Lion", category: "Land", emoji: "🦁" },
+            { name: "Tiger", category: "Land", emoji: "🐯" },
+            { name: "Elephant", category: "Land", emoji: "🐘" },
+            { name: "Eagle", category: "Sky", emoji: "🦅" },
+            { name: "Parrot", category: "Sky", emoji: "🦜" },
+            { name: "Owl", category: "Sky", emoji: "🦉" }
+        ];
+
+        let state = {
+            currentScreen: 'home',
+            selectedCategory: null,
+            score: 0,
+            currentQuestionIndex: 0,
+            mode: 'learn' // 'learn' or 'quiz'
+        };
+    </script>
+
+    <header class="w-full max-w-2xl text-center py-6">
+        <h1 class="text-4xl font-bold text-blue-600 mb-2">動物王國大冒險</h1>
+        <p class="text-gray-600">選擇一個類別，開始學習或挑戰吧！</p>
+    </header>
+
+    <main id="app" class="w-full max-w-2xl">
+        <!-- Home Screen -->
+        <section id="home-screen" class="active-screen space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="selectCategory('Ocean')" class="bg-blue-200 p-6 rounded-2xl card flex flex-col items-center text-blue-800">
+                    <span class="text-6xl mb-2">🌊</span>
+                    <span class="text-xl font-bold">海洋 Ocean</span>
+                </button>
+                <button onclick="selectCategory('Land')" class="bg-emerald-200 p-6 rounded-2xl card flex flex-col items-center text-emerald-800">
+                    <span class="text-6xl mb-2">🌿</span>
+                    <span class="text-xl font-bold">陸地 Land</span>
+                </button>
+                <button onclick="selectCategory('Sky')" class="bg-amber-200 p-6 rounded-2xl card flex flex-col items-center text-amber-800">
+                    <span class="text-6xl mb-2">☁️</span>
+                    <span class="text-xl font-bold">空中 Sky</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Game Interface -->
+        <section id="game-screen" class="game-screen bg-white p-6 rounded-3xl shadow-lg border border-blue-100">
+            <div class="flex justify-between items-center mb-6">
+                <button onclick="goHome()" class="text-gray-500 hover:text-gray-800">← 返回</button>
+                <div id="score-display" class="font-bold text-blue-600"></div>
+            </div>
+            
+            <div id="game-content" class="text-center">
+                <!-- Dynamic Content Loaded Here -->
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            showGameScreen('learn');
+        }
+
+        function showGameScreen(mode) {
+            state.mode = mode;
+            state.currentQuestionIndex = 0;
+            state.score = 0;
+            document.getElementById('home-screen').classList.remove('active-screen');
+            document.getElementById('game-screen').classList.add('active-screen');
+            renderGame();
+        }
+
+        function goHome() {
+            document.getElementById('game-screen').classList.remove('active-screen');
+            document.getElementById('home-screen').classList.add('active-screen');
+        }
+
+        function renderGame() {
+            const container = document.getElementById('game-content');
+            const categoryAnimals = animals.filter(a => a.category === state.selectedCategory);
+            
+            if (state.mode === 'learn') {
+                const animal = categoryAnimals[state.currentQuestionIndex];
+                container.innerHTML = `
+                    <div class="text-9xl mb-6 cursor-pointer" onclick="speak('${animal.name}')">${animal.emoji}</div>
+                    <h2 class="text-3xl font-bold mb-4">${animal.name}</h2>
+                    <button onclick="speak('${animal.name}')" class="bg-blue-500 text-white px-6 py-2 rounded-full mb-8">聆聽發音 🔊</button>
+                    <div class="flex gap-2 justify-center">
+                        <button onclick="changeCard(-1)" class="px-4 py-2 bg-gray-200 rounded-full">上一張</button>
+                        <button onclick="changeCard(1)" class="px-4 py-2 bg-gray-200 rounded-full">下一張</button>
+                        <button onclick="showGameScreen('quiz')" class="px-4 py-2 bg-amber-500 text-white rounded-full">開始測驗！</button>
+                    </div>
+                `;
+            } else {
+                renderQuiz();
+            }
+        }
+
+        function changeCard(dir) {
+            const catAnimals = animals.filter(a => a.category === state.selectedCategory);
+            state.currentQuestionIndex = (state.currentQuestionIndex + dir + catAnimals.length) % catAnimals.length;
+            renderGame();
+        }
+
+        function renderQuiz() {
+            const catAnimals = animals.filter(a => a.category === state.selectedCategory);
+            const animal = catAnimals[state.currentQuestionIndex];
+            const options = [...animals.sort(() => 0.5 - Math.random()).slice(0, 3), animal]
+                .sort(() => 0.5 - Math.random());
+
+            const container = document.getElementById('game-content');
+            document.getElementById('score-display').innerText = `分數: ${state.score}`;
+            
+            container.innerHTML = `
+                <div class="text-9xl mb-6">${animal.emoji}</div>
+                <h2 class="text-2xl mb-6">這隻動物的英文單字是什麼？</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    ${options.map(opt => `
+                        <button onclick="checkAnswer('${opt.name}', '${animal.name}')" class="p-4 bg-blue-100 rounded-xl hover:bg-blue-200 font-bold">${opt.name}</button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function checkAnswer(chosen, correct) {
+            if (chosen === correct) {
+                state.score += 10;
+                alert("太棒了！答對了！");
+            } else {
+                alert("再試試看喔！");
+            }
+            state.currentQuestionIndex = (state.currentQuestionIndex + 1) % animals.filter(a => a.category === state.selectedCategory).length;
+            renderQuiz();
+        }
+    </script>
+</body>
+</html>
